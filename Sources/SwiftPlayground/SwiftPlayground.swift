@@ -25,7 +25,6 @@ func askForPosition(board: [[String]]) -> [Int] {
     }
 }
 
-
 @main
 struct SwiftPlayground {
     static func main() {
@@ -37,21 +36,7 @@ struct SwiftPlayground {
         ]
         print(board: board)
 
-        while true {
-            // Ask for user move.
-            let position = askForPosition(board:board)
-            boardPosition[0][position[1]] = player
 
-            if player == "O"{
-                player == "X"
-
-            } else {
-                player == "O"
-            }
-
-            print(board:board)
-
-        }
 
         //         // First move : O in middle
         //         board[1][1] = "O"
@@ -110,4 +95,3 @@ struct SwiftPlayground {
         //         print("O wins the game!!!")
     }
 }
-
