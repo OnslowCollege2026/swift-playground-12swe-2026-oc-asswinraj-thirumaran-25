@@ -26,89 +26,194 @@ let menuMax = 6
 let maxBags = 5000.0
 
 
-// User input
-/// Reading number input from user using function and while loop.
+/// Reads numeric input safely
 func readNumber(prompt: String) -> Double {
-    print(prompt)
-    let input = readLine()!
-    return Double(input)!
     
+    var value = 0.0
+    var valid = false
+    
+    while valid == false {
+        print(prompt)
+        
+        if let input = readLine() {
+            
+            if let number = Double(input) {
+                value = number
+                valid = true
+            } else {
+                print("Invalid input: please enter a number")
+            }
+            
+        } else {
+            print("Input error, try again")
+        }
+    }
+    
+    return value
 }
 
 
-/// Displays menu
+/// Displays menu and validates selection
 func menuChoice() -> Int {
     
-    print("""
-    ==== Kumara Stall ====
-    1. Add stock
-    2. Record sale
-    3. View stock
-    4. View sales
-    5. Show summary
-    6. Exit
-    """)
+    var choice = 0
+    var valid = false
     
-    let input = readLine()!
-    return Int(input)!
+    while valid == false {
+        
+        print("""
+        ==== Kumara Stall ====
+        1. Add stock
+        2. Record sale
+        3. View stock
+        4. View sales
+        5. Show summary
+        6. Exit
+        """)
+        
+        if let input = readLine() {
+            
+            if let number = Int(input) {
+                
+                if number >= menuMin && number <= menuMax {
+                    choice = number
+                    valid = true
+                } else {
+                    print("Choose a number between \(menuMin) and \(menuMax)")
+                }
+                
+            } else {
+                print("Invalid input: enter a number according to menu choice 😑")
+            }
+        }
+    }
     
+    return choice
 }
 
 
-/// Adds stock
-
+/// Adds kumara stock safely
 func addStock(currentStock: Double, amount: Double) -> Double {
+    
+    if amount < minWeight {
+        print("Stock amount is too small")
+        return currentStock
+    }
+    
+    if currentStock + amount > maxStock {
+        print("Cannot exceed \(maxStock)kg")
+        return currentStock
+    }
     
     return currentStock + amount
 }
 
 
-/// Records a sale
+/// Records a customer sale
 func recordSale(currentStock: Double, salesRecords: inout [[Double]]) -> Double {
     
-    let weightSold = readNumber(prompt: "Enter weight sold:")
-    let bagsUsed = readNumber(prompt: "Enter number of bags:")
+    let weightSold = readNumber(prompt: "Enter weight sold (kg):")
+    let bagsUsed = readNumber(prompt: "Enter number of bags used:")
     
-    let total = weightSold * pricePerKg + bagsUsed * bagCost
+    /// Prevents purchases smaller than minimum amount
+    if weightSold < minWeight {
+        print("Minimum purchase is \(minWeight)kg")
+        return currentStock
+    }
     
-    salesRecords.append([weightSold, bagsUsed, total])
+    /// Prevents zero or negative bag entries
+    if bagsUsed <= 0 {
+        print("Bag count must be greater than 0")
+        return currentStock
+    }
     
+    /// Prevents exceeding available bag supply
+    if bagsUsed > maxBags {
+        print("Cannot exceed \(maxBags) bags")
+        return currentStock
+    }
+    
+    /// Prevents selling more stock than available
+    if weightSold > currentStock {
+        print("Not enough stock available")
+        return currentStock
+    }
+    
+    /// Prevents overfilling individual bags
+    if weightSold / bagsUsed > maxBagWeight {
+        print("Each bag cannot exceed \(maxBagWeight)kg")
+        return currentStock
+    }
+    
+    /// Calculates sale total
+    let kumaraCharge = weightSold * pricePerKg
+    let bagCharge = bagsUsed * bagCost
+    let totalCharge = kumaraCharge + bagCharge
+    
+    print("Kumara charge: $\(kumaraCharge)")
+    print("Bag charge: $\(bagCharge)")
+    print("Total charge: $\(totalCharge)")
+    
+    /// Stores sale record in 2D array
+    salesRecords.append([weightSold, bagsUsed, totalCharge])
+    
+    /// Updates stock
     return currentStock - weightSold
 }
 
 
-/// Displays sales
+/// Displays all previous sales
 func showSales(salesRecords: [[Double]]) {
-    for sale in salesRecords {
-        print("Weight: \(sale[0]) Bags: \(sale[1]) Total: $\(sale[2])")
+    
+    if salesRecords.count == 0 {
+        print("No sales recorded")
+    } else {
+        for sale in salesRecords {
+            print("Weight: \(sale[0])kg | Bags: \(sale[1]) | Total: $\(sale[2])")
+        }
     }
 }
 
 
-/// Shows summary
+/// Displays summary statistics
+/// Calculates average weight and average earnings per bag
 func showSummary(salesRecords: [[Double]]) {
     
     var totalWeight = 0.0
     var totalBags = 0.0
+    var totalMoney = 0.0
     
     for sale in salesRecords {
         totalWeight += sale[0]
         totalBags += sale[1]
+        totalMoney += sale[2]
     }
     
+    /// Prevents division by zero
+    if totalBags == 0 {
+        print("No sales recorded yet")
+        return
+    }
     
-    print("Avg weight: \(totalWeight / totalBags)")
+    let averageWeight = totalWeight / totalBags
+    let averageMoney = totalMoney / totalBags
+    
+    print("Average weight per bag: \(averageWeight)kg")
+    print("Average money earned per bag: $\(averageMoney)")
 }
 
-
-// MARK: - MAIN
-
+// Main Program 
 @main
 struct SwiftPlayground {
     static func main() {
         
+        /// Tracks current kumara stock
         var currentStock = 0.0
+        
+        /// Stores all sales records
         var salesRecords: [[Double]] = []
+        
+        /// Controls program loop
         var running = true
         
         while running {
@@ -116,24 +221,35 @@ struct SwiftPlayground {
             let choice = menuChoice()
             
             if choice == 1 {
-                let amount = readNumber(prompt: "Enter stock:")
+                
+                let amount = readNumber(prompt: "Enter stock to add (kg):")
                 currentStock = addStock(currentStock: currentStock, amount: amount)
                 
             } else if choice == 2 {
-                currentStock = recordSale(currentStock: currentStock, salesRecords: &salesRecords)
+                
+                currentStock = recordSale(
+                    currentStock: currentStock,
+                    salesRecords: &salesRecords
+                )
                 
             } else if choice == 3 {
-                print("Stock: \(currentStock)")
+                
+                print("Current stock: \(currentStock)kg")
                 
             } else if choice == 4 {
+                
                 showSales(salesRecords: salesRecords)
                 
             } else if choice == 5 {
+                
                 showSummary(salesRecords: salesRecords)
                 
             } else if choice == 6 {
+                
+                print("Program ended")
                 running = false
             }
         }
     }
 }
+
