@@ -110,6 +110,7 @@ func addStock(currentStock: Double, amount: Double) -> Double {
 
 
 /// Records a customer sale
+/// inout to permanantly save the sales records into the array
 func recordSale(currentStock: Double, salesRecords: inout [[Double]]) -> Double {
     
     let weightSold = readNumber(prompt: "Enter weight sold (kg):")
